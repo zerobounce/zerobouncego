@@ -198,7 +198,7 @@ func main() {
 #### Validation options and batch options
 
 `ValidateWithOptions` takes the optional `/validate` parameters: `Timeout`
-(3-60 seconds, as a string), `ActivityData`, `VerifyPlus`, `DomainInfo`,
+(3-60 seconds, as a string), `ActivityData`, `VerifyPlus`, `DomainInfo`, `AwaitDomainInfo`,
 `GreylistProcessing`, `CallbackURL`, and `UsePost` to send a form-encoded
 `POST /validate` instead of a `GET`. A nil pointer is not sent.
 `ValidateBatchWithOptions` sends `timeout` (10-120 seconds), `activity_data` and
@@ -747,17 +747,34 @@ zerobouncego.ExportSFTPFile("<FILE_ID>", "/exports")
 
 ## Validate options
 
-`ValidateWithOptions` also accepts `DomainInfo`, `GreylistProcessing` and
+`ValidateWithOptions` also accepts `DomainInfo`, `AwaitDomainInfo`, `GreylistProcessing` and
 `CallbackURL`. A nil pointer is not sent, and booleans go on the wire as the
 strings `"true"`/`"false"`.
 
 ```go
 yes := true
 zerobouncego.ValidateWithOptions("possible_typo@example.com", zerobouncego.ValidateOptions{
-    DomainInfo:         &yes, // fills DomainWebsiteExists / DomainRegistrantCompanyName
+    DomainInfo:         &yes, // fills DomainWebsiteExists / DomainRegistrantCompanyName / DomainDetectedServices
+    AwaitDomainInfo:    &yes, // waits for the domain data; needs DomainInfo
     GreylistProcessing: &yes,
     CallbackURL:        "https://example.com/greylist", // needs GreylistProcessing
 })
+```
+
+`AwaitDomainInfo` only takes effect with `DomainInfo` set to `true` and can add
+up to about 30 s to the call; keep the HTTP timeout at 60 s or more (the SDK
+default is 120 s). It is sent on single validate only, never on
+`ValidateBatch`. `DomainWebsiteExists` and `DomainRegistrantCompanyName` hold
+`"true"`, `"false"`, `"unchecked"` or `"not_found"`. `DomainDetectedServices`
+is nil, or holds `Integrations` and `Services`, each a list of
+`DetectedService{Name, Key, Category}`:
+
+```go
+if services := response.DomainDetectedServices; services != nil {
+    for _, integration := range services.Integrations {
+        fmt.Println(integration.Name, integration.Key, integration.Category)
+    }
+}
 ```
 
 `CallbackURL` is where the greylist retry posts its result, so it is rejected

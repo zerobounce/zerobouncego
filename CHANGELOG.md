@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `ValidateOptions.AwaitDomainInfo` (`*bool`): sends `await=true|false` when set, on GET and POST, single validate only (never `/validatebatch`). It only takes effect with `DomainInfo` set to true and can add up to about 30 s.
+- `ValidateResponse.DomainDetectedServices` (`*DomainDetectedServices`, nil for `null` or absent) with `Integrations` and `Services`, lists of `DetectedService{Name, Key, Category}`. Batch rows carry it too.
+
+- README.md and documentation.md now document the values of `DomainWebsiteExists` and `DomainRegistrantCompanyName`: `"true"`, `"false"`, `"unchecked"` and `"not_found"`.
+- `DomainDetectedServices.String()` (nil-safe), so `%v` and `%+v` of a `ValidateResponse` print the entries rather than a pointer address.
+
 ## [3.1.0] - 2026-11-16
 
 ### Added

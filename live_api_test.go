@@ -202,6 +202,7 @@ func TestLiveValidationSpend(t *testing.T) {
 			ActivityData:       &yes,
 			VerifyPlus:         &yes,
 			DomainInfo:         &yes,
+			AwaitDomainInfo:    &yes,
 			GreylistProcessing: &yes,
 			CallbackURL:        liveCallback,
 		}); err != nil {

@@ -26,7 +26,7 @@ func TestOfflineValidateSendsTheNewOptionsOnlyWhenSet(t *testing.T) {
 		t.Fatal(err)
 	}
 	request := onlyRequest(t, fake)
-	for _, absent := range []string{"domain_info", "greylist_processing", "callback_url"} {
+	for _, absent := range []string{"domain_info", "await", "greylist_processing", "callback_url"} {
 		if _, found := request.Fields[absent]; found {
 			t.Fatalf("%s should not be sent: %+v", absent, request.Fields)
 		}
