@@ -28,6 +28,9 @@ jobs:
             go-version-file: go.mod
           - label: "1.27"
             go-version: "1.27"
+    permissions:
+      contents: read
+      id-token: write # OIDC token for the Codecov upload; no upload token is stored
     env:
       # Run the toolchain setup-go installs, never one go.mod asks to download.
       GOTOOLCHAIN: local
@@ -49,7 +52,20 @@ jobs:
         run: go vet ./...
 
       - name: Run tests
-        run: go test ./... -cover -short -v
+        run: go test ./... -short -v -coverprofile=coverage.out
+
+      # One lane uploads, so Codecov shows a single report per commit. -short keeps the
+      # live-API tests out, so the report covers the offline suite only. Pull requests from
+      # forks get no OIDC token and upload tokenless instead. An upload failure (Codecov
+      # outage) does not fail the build.
+      - name: Upload coverage to Codecov
+        if: matrix.label == '1.27'
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          files: ./coverage.out
+          disable_search: true
+          use_oidc: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) }}
+          fail_ci_if_error: false
 
   # Builds the Dockerfile and runs the documented test run in it, so a broken image
   # (the non-root user's build cache, a bad pin) fails here and not in a contributor's hands.

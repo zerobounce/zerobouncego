@@ -1,4 +1,7 @@
 # Go ZeroBounce API
+[![Go Reference](https://pkg.go.dev/badge/github.com/zerobounce/zerobouncego/v3.svg)](https://pkg.go.dev/github.com/zerobounce/zerobouncego/v3)
+[![codecov](https://codecov.io/gh/zerobounce/zerobouncego/graph/badge.svg)](https://app.codecov.io/gh/zerobounce/zerobouncego)
+
 Go implementation for [ZeroBounce Email Validation API v2](https://www.zerobounce.net/docs/email-validation-api-quickstart/).
 
 
