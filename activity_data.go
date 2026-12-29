@@ -3,6 +3,7 @@ package zerobouncego
 import (
 	"net/url"
 	"strconv"
+	"strings"
 
 	"gopkg.in/guregu/null.v4"
 )
@@ -12,11 +13,13 @@ type ActivityDataResponse struct {
 	ActiveInDaysRaw null.String `json:"active_in_days"`
 }
 
+// ActiveInDays is the day count, or -1 when there is none. The API caps the count
+// and answers "365+", which is 365 here; ActiveInDaysRaw keeps the API's text.
 func (a ActivityDataResponse) ActiveInDays() int {
 	if !a.ActiveInDaysRaw.Valid {
 		return -1
 	}
-	conversion, error_ := strconv.Atoi(a.ActiveInDaysRaw.String)
+	conversion, error_ := strconv.Atoi(strings.TrimSuffix(a.ActiveInDaysRaw.String, "+"))
 	if error_ != nil {
 		return -1
 	}

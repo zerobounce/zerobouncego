@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `ActivityDataResponse.ActiveInDays()` was -1, its value for no data, when the API answered `"active_in_days": "365+"`, which it does when it caps the count. It is 365 for it; `ActiveInDaysRaw` keeps the API's text.
+
 ## [3.2.0] - 2026-12-03
 
 ### Added

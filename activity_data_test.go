@@ -98,3 +98,20 @@ func TestActivityDataFound(t *testing.T) {
 	assert.Equal(t, true, activity_data.ActiveInDaysRaw.Valid)
 	assert.Equal(t, 180, activity_data.ActiveInDays())
 }
+
+// The live API caps the count and answers "365+".
+func TestActivityDataCapped(t *testing.T) {
+	for raw, days := range map[string]int{"365+": 365, "365": 365, "0": 0, "+": -1, "365++": -1, "many": -1} {
+		Initialize("mock_key")
+		httpmock.Activate()
+		httpmock.RegisterResponder("GET", `=~^(.*)`+ENDPOINT_ACTIVITY_DATA+`(.*)\z`,
+			httpmock.NewStringResponder(200, `{"found":true,"active_in_days":"`+raw+`"}`))
+		activity_data, error_ := GetActivityData(email_address_found)
+		httpmock.DeactivateAndReset()
+		if !assert.Nil(t, error_, raw) {
+			continue
+		}
+		assert.Equal(t, days, activity_data.ActiveInDays(), raw)
+		assert.Equal(t, raw, activity_data.ActiveInDaysRaw.String)
+	}
+}
