@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httputil"
 	"os"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -224,6 +225,22 @@ func TestTransportErrorWithoutSecretPassesThrough(t *testing.T) {
 	}
 }
 
+// keepsClientTimeout reports whether err still answers as net/http's client timeout:
+// a net.Error whose Timeout() is true and, from Go 1.23 on, errors.Is
+// context.DeadlineExceeded. Before Go 1.23 net/http matches the latter or not
+// depending on which of its two timers fires first, so it is not checked there.
+func keepsClientTimeout(err error) bool {
+	var netErr net.Error
+	if !errors.As(err, &netErr) || !netErr.Timeout() {
+		return false
+	}
+	var major, minor int
+	if n, _ := fmt.Sscanf(runtime.Version(), "go%d.%d", &major, &minor); n == 2 && major == 1 && minor < 23 {
+		return true
+	}
+	return errors.Is(err, context.DeadlineExceeded)
+}
+
 // A Warmup client timeout keeps errors.Is(DeadlineExceeded) and net.Error.
 func TestWarmupTimeoutKeepsTheCauseAndMasksTheKey(t *testing.T) {
 	useFake(t)
@@ -242,15 +259,8 @@ func TestWarmupTimeoutKeepsTheCauseAndMasksTheKey(t *testing.T) {
 	if err == nil {
 		t.Fatal("no error")
 	}
-	// Before Go 1.23 net/http's client-timeout error does not match
-	// context.DeadlineExceeded, so compare with what net/http itself gives
-	// for the same timeout on this Go version.
-	control := &http.Client{Timeout: 50 * time.Millisecond, Transport: http.DefaultTransport}
-	_, controlErr := control.Get("https://control.example.test/")
-	wantIs := errors.Is(controlErr, context.DeadlineExceeded)
-	var netErr net.Error
-	if errors.Is(err, context.DeadlineExceeded) != wantIs || !errors.As(err, &netErr) || !netErr.Timeout() {
-		t.Errorf("timeout lost: %#v (net/http itself: errors.Is=%v)", err, wantIs)
+	if !keepsClientTimeout(err) {
+		t.Errorf("timeout lost: %#v", err)
 	}
 	// The same through a dumping transport: the key and the call's secret are
 	// masked and the timeout still answers.
@@ -268,7 +278,7 @@ func TestWarmupTimeoutKeepsTheCauseAndMasksTheKey(t *testing.T) {
 			t.Errorf("leak: %s", layer)
 		}
 	}
-	if errors.Is(err, context.DeadlineExceeded) != wantIs || !errors.As(err, &netErr) || !netErr.Timeout() {
+	if !keepsClientTimeout(err) {
 		t.Errorf("timeout lost after redaction: %#v", err)
 	}
 }

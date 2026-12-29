@@ -211,6 +211,10 @@ func TestAWrongJSONTypeAtAnyNestedPathOfADocumentedExampleIsAnError(t *testing.T
 				!strings.Contains(n, "S3") && !strings.Contains(n, "SFTP")
 		}, docsValidateExample},
 		{func(n string) bool {
+			return strings.HasPrefix(n, "Validate") && !strings.HasPrefix(n, "ValidateBatch") &&
+				!strings.Contains(n, "S3") && !strings.Contains(n, "SFTP")
+		}, docsValidateWithDomainInfoExample},
+		{func(n string) bool {
 			return n == "BulkValidationFileStatus" || n == "GenericFileStatusCheck"
 		}, docsFileStatusExample},
 		{func(n string) bool { return n == "AiScoringFileStatus" }, docsScoringFileStatusExample},

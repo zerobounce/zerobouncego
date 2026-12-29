@@ -56,6 +56,8 @@ func TestNullOptionalFieldsReadAsEmpty(t *testing.T) {
 // added that is in neither this list nor the request or internal lists.
 var responseStructs = []reflect.Type{
 	reflect.TypeOf(ValidateResponse{}),
+	reflect.TypeOf(DomainDetectedServices{}),
+	reflect.TypeOf(DetectedService{}),
 	reflect.TypeOf(CreditsResponse{}),
 	reflect.TypeOf(ApiUsageResponse{}),
 	reflect.TypeOf(ActivityDataResponse{}),

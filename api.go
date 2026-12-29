@@ -71,6 +71,29 @@ func (c *CreditsResponse) Credits() int {
 	return amount
 }
 
+// DetectedService is one service or integration detected on a domain.
+type DetectedService struct {
+	Name     string `json:"name"`
+	Key      string `json:"key"`
+	Category string `json:"category"`
+}
+
+// DomainDetectedServices is the domain_detected_services object of a validate
+// result.
+type DomainDetectedServices struct {
+	Integrations []DetectedService `json:"integrations"`
+	Services     []DetectedService `json:"services"`
+}
+
+// String prints the entries instead of a pointer address when a
+// ValidateResponse is formatted with %v or %+v. It is safe on a nil receiver.
+func (d *DomainDetectedServices) String() string {
+	if d == nil {
+		return "<nil>"
+	}
+	return fmt.Sprintf("{Integrations:%v Services:%v}", d.Integrations, d.Services)
+}
+
 // ValidateResponse response structure for single email validation
 type ValidateResponse struct {
 	Address         string      `json:"address"`
@@ -87,6 +110,9 @@ type ValidateResponse struct {
 	// DomainWebsiteExists and DomainRegistrantCompanyName come back with domain_info.
 	DomainWebsiteExists         null.String `json:"domain_website_exists"`
 	DomainRegistrantCompanyName null.String `json:"domain_registrant_company_name"`
+	// DomainDetectedServices lists the integrations and services detected on
+	// the domain (domain_info). It is nil when the API sends null or omits it.
+	DomainDetectedServices *DomainDetectedServices `json:"domain_detected_services"`
 
 	// Message is the API's "Message" key, returned instead of a result while a
 	// greylist retry is still running.
@@ -212,8 +238,14 @@ type ValidateOptions struct {
 	Timeout      string
 	ActivityData *bool
 	VerifyPlus   *bool
-	// DomainInfo fills DomainWebsiteExists and DomainRegistrantCompanyName.
+	// DomainInfo fills DomainWebsiteExists, DomainRegistrantCompanyName and
+	// DomainDetectedServices.
 	DomainInfo *bool
+	// AwaitDomainInfo sends await=true|false. It only takes effect with
+	// DomainInfo set to true and can add up to about 30 s to the call, so keep
+	// the HTTP timeout at 60 s or more (the SDK default is 120 s). Single
+	// validate only: it is never sent to /validatebatch.
+	AwaitDomainInfo *bool
 	// GreylistProcessing retries a greylisted address in the background.
 	GreylistProcessing *bool
 	// CallbackURL is where the greylist retry posts its result. It needs
@@ -270,6 +302,9 @@ func validateWithOptions(cfg RequestConfig, email string, opts ValidateOptions) 
 	}
 	if opts.DomainInfo != nil {
 		params.Set("domain_info", fmt.Sprintf("%t", *opts.DomainInfo))
+	}
+	if opts.AwaitDomainInfo != nil {
+		params.Set("await", fmt.Sprintf("%t", *opts.AwaitDomainInfo))
 	}
 	if opts.GreylistProcessing != nil {
 		params.Set("greylist_processing", fmt.Sprintf("%t", *opts.GreylistProcessing))

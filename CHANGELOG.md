@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.1] - 2026-12-29
+
+### Fixed
+
+- `ActivityDataResponse.ActiveInDays()` was -1, its value for no data, when the API answered `"active_in_days": "365+"`, which it does when it caps the count. It is 365 for it; `ActiveInDaysRaw` keeps the API's text.
+
+## [3.2.0] - 2026-12-03
+
+### Added
+
+- `ValidateOptions.AwaitDomainInfo` (`*bool`): sends `await=true|false` when set, on GET and POST, single validate only (never `/validatebatch`). It only takes effect with `DomainInfo` set to true and can add up to about 30 s.
+- `ValidateResponse.DomainDetectedServices` (`*DomainDetectedServices`, nil for `null` or absent) with `Integrations` and `Services`, lists of `DetectedService{Name, Key, Category}`. Batch rows carry it too.
+
+- README.md and documentation.md now document the values of `DomainWebsiteExists` and `DomainRegistrantCompanyName`: `"true"`, `"false"`, `"unchecked"` and `"not_found"`.
+- `DomainDetectedServices.String()` (nil-safe), so `%v` and `%+v` of a `ValidateResponse` print the entries rather than a pointer address.
+
 ## [3.1.0] - 2026-11-16
 
 ### Added
@@ -285,7 +301,9 @@ First v2 release the Go module proxy serves: v2.0.0, v2.0.1, v2.0.2 and v2.1.0 w
 
 - Initial release: `GetCredits`, `GetApiUsage`, `Validate`, `ValidateBatch`, bulk validation and AI scoring file methods, and `GetActivityData`.
 
-[Unreleased]: https://github.com/zerobounce/zerobouncego/compare/v3.1.0...HEAD
+[Unreleased]: https://github.com/zerobounce/zerobouncego/compare/v3.2.1...HEAD
+[3.2.1]: https://github.com/zerobounce/zerobouncego/compare/v3.2.0...v3.2.1
+[3.2.0]: https://github.com/zerobounce/zerobouncego/compare/v3.1.0...v3.2.0
 [3.1.0]: https://github.com/zerobounce/zerobouncego/compare/v3.0.1...v3.1.0
 [3.0.1]: https://github.com/zerobounce/zerobouncego/compare/v3.0.0...v3.0.1
 [3.0.0]: https://github.com/zerobounce/zerobouncego/compare/v2.2.0...v3.0.0
