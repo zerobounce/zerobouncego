@@ -49,7 +49,15 @@ jobs:
         run: go vet ./...
 
       - name: Run tests
-        run: go test ./... -cover -short -v
+        run: go test ./... -short -v -coverprofile=coverage.out
+
+      # Shown on the run's summary page. -short keeps the live-API tests out, so the number
+      # covers the offline suite only.
+      - name: Show test coverage
+        run: |
+          total=$(go tool cover -func=coverage.out | awk '/^total:/ {print $NF}')
+          test -n "$total"
+          echo "Test coverage (offline suite, $(go env GOVERSION)): **$total** of statements" >> "$GITHUB_STEP_SUMMARY"
 
   # Builds the Dockerfile and runs the documented test run in it, so a broken image
   # (the non-root user's build cache, a bad pin) fails here and not in a contributor's hands.
