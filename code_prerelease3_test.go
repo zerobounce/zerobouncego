@@ -2,7 +2,6 @@ package zerobouncego
 
 import (
 	"bufio"
-	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -11,6 +10,7 @@ import (
 	"net/http/httptest"
 	"net/http/httputil"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -29,7 +29,7 @@ func realNetwork(t *testing.T) {
 // main client; the key stays out of every layer.
 func TestWarmupBodyReadErrorsKeepTheirType(t *testing.T) {
 	realNetwork(t)
-	stall := true
+	var stall atomic.Bool // read by the server's goroutine
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		conn, buffered, err := w.(http.Hijacker).Hijack()
 		if err != nil {
@@ -38,7 +38,7 @@ func TestWarmupBodyReadErrorsKeepTheirType(t *testing.T) {
 		defer conn.Close()
 		fmt.Fprintf(buffered, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 100\r\n\r\n{\"a\":")
 		buffered.Flush()
-		if stall {
+		if stall.Load() {
 			time.Sleep(600 * time.Millisecond)
 		}
 	}))
@@ -60,12 +60,10 @@ func TestWarmupBodyReadErrorsKeepTheirType(t *testing.T) {
 		return err
 	}
 
-	stall = true
-	wantDeadline := errors.Is(read(), context.DeadlineExceeded)
+	stall.Store(true)
 	_, err := warmup.ListSendingAccounts()
-	var netErr net.Error
-	if err == nil || !errors.As(err, &netErr) || !netErr.Timeout() || errors.Is(err, context.DeadlineExceeded) != wantDeadline {
-		t.Errorf("stalled body: %#v (net/http: errors.Is=%v)", err, wantDeadline)
+	if !keepsClientTimeout(err) {
+		t.Errorf("stalled body: %#v", err)
 	}
 	for _, layer := range r4Layers(err) {
 		if strings.Contains(layer, "sweep-key") {
@@ -73,7 +71,7 @@ func TestWarmupBodyReadErrorsKeepTheirType(t *testing.T) {
 		}
 	}
 
-	stall = false
+	stall.Store(false)
 	wantEOF := errors.Is(read(), io.ErrUnexpectedEOF)
 	_, err = warmup.ListSendingAccounts()
 	if err == nil || errors.Is(err, io.ErrUnexpectedEOF) != wantEOF {
